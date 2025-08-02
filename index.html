@@ -1,0 +1,2202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>企业员工签到系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    
+    <!-- Tailwind 配置 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF',
+                        secondary: '#36CFC9',
+                        success: '#52C41A',
+                        warning: '#FAAD14',
+                        danger: '#FF4D4F',
+                        neutral: {
+                            100: '#F5F5F5',
+                            200: '#E5E5E5',
+                            300: '#D4D4D4',
+                            400: '#A3A3A3',
+                            500: '#737373',
+                            600: '#525252',
+                            700: '#404040',
+                            800: '#262626',
+                            900: '#171717',
+                        }
+                    },
+                    fontFamily: {
+                        inter: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'card': '0 4px 12px rgba(0, 0, 0, 0.05)',
+                        'card-hover': '0 10px 20px rgba(0, 0, 0, 0.08)',
+                    }
+                },
+            }
+        }
+    </script>
+    
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .transition-custom {
+                transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            }
+            .bg-gradient-primary {
+                background: linear-gradient(135deg, #165DFF 0%, #0E42D2 100%);
+            }
+            .text-shadow {
+                text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            }
+            .scrollbar-hide::-webkit-scrollbar {
+                display: none;
+            }
+            .scrollbar-hide {
+                -ms-overflow-style: none;
+                scrollbar-width: none;
+            }
+        }
+    </style>
+</head>
+<body class="font-inter bg-neutral-100 text-neutral-800 min-h-screen flex flex-col">
+    <!-- 导航栏 -->
+    <nav id="mainNav" class="bg-white shadow-sm fixed w-full z-50 transition-custom">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <a href="#" class="flex items-center">
+                        <i class="fa fa-id-card text-primary text-2xl mr-2"></i>
+                        <span class="text-xl font-bold text-neutral-800">企业签到系统</span>
+                    </a>
+                </div>
+                
+                <div id="navMenu" class="hidden md:flex items-center space-x-6">
+                    <a id="navHome" href="#" class="text-neutral-600 hover:text-primary transition-custom">首页</a>
+                    <a id="navRecords" href="#" class="text-neutral-600 hover:text-primary transition-custom">签到记录</a>
+                    <a id="navStatistics" href="#" class="text-neutral-600 hover:text-primary transition-custom">统计分析</a>
+                    <a id="navAdmin" href="#" class="text-neutral-600 hover:text-primary transition-custom hidden">管理员</a>
+                </div>
+                
+                <div class="flex items-center">
+                    <div id="userMenu" class="relative ml-3">
+                        <button id="userButton" class="flex items-center max-w-xs rounded-full text-sm focus:outline-none">
+                            <img class="h-8 w-8 rounded-full object-cover" src="https://picsum.photos/id/1005/200/200" alt="用户头像">
+                            <span id="userName" class="ml-2 hidden md:block">未登录</span>
+                            <i class="fa fa-chevron-down ml-1 text-xs text-neutral-500"></i>
+                        </button>
+                        <div id="userDropdown" class="hidden origin-top-right absolute right-0 mt-2 w-48 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 py-1 z-50">
+                            <a id="profileLink" href="#" class="block px-4 py-2 text-sm text-neutral-700 hover:bg-neutral-100 transition-custom">个人资料</a>
+                            <a id="settingsLink" href="#" class="block px-4 py-2 text-sm text-neutral-700 hover:bg-neutral-100 transition-custom">设置</a>
+                            <div class="border-t border-neutral-200"></div>
+                            <a id="logoutLink" href="#" class="block px-4 py-2 text-sm text-danger hover:bg-neutral-100 transition-custom">退出登录</a>
+                        </div>
+                    </div>
+                    
+                    <button id="mobileMenuButton" class="md:hidden ml-4 inline-flex items-center justify-center p-2 rounded-md text-neutral-600 hover:text-primary hover:bg-neutral-100 focus:outline-none">
+                        <i class="fa fa-bars text-xl"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 移动端菜单 -->
+        <div id="mobileMenu" class="hidden md:hidden bg-white border-t border-neutral-200">
+            <div class="px-2 pt-2 pb-3 space-y-1">
+                <a id="mobileHome" href="#" class="block px-3 py-2 rounded-md text-base font-medium text-neutral-600 hover:text-primary hover:bg-neutral-100">首页</a>
+                <a id="mobileRecords" href="#" class="block px-3 py-2 rounded-md text-base font-medium text-neutral-600 hover:text-primary hover:bg-neutral-100">签到记录</a>
+                <a id="mobileStatistics" href="#" class="block px-3 py-2 rounded-md text-base font-medium text-neutral-600 hover:text-primary hover:bg-neutral-100">统计分析</a>
+                <a id="mobileAdmin" href="#" class="block px-3 py-2 rounded-md text-base font-medium text-neutral-600 hover:text-primary hover:bg-neutral-100 hidden">管理员</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主内容区 -->
+    <main class="flex-grow pt-16">
+        <!-- 登录页面 -->
+        <section id="loginPage" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/5 to-secondary/5 p-4">
+            <div class="w-full max-w-md">
+                <div class="bg-white rounded-xl shadow-card p-6 sm:p-8 transition-custom hover:shadow-card-hover">
+                    <div class="text-center mb-6">
+                        <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 mb-4">
+                            <i class="fa fa-key text-2xl text-primary"></i>
+                        </div>
+                        <h2 class="text-2xl font-bold text-neutral-800">员工签到系统</h2>
+                        <p class="mt-2 text-neutral-500">请登录您的账号进行签到</p>
+                    </div>
+                    
+                    <form id="loginForm" class="space-y-5">
+                        <div>
+                            <label for="employeeId" class="block text-sm font-medium text-neutral-700 mb-1">员工ID</label>
+                            <div class="relative">
+                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                    <i class="fa fa-user text-neutral-400"></i>
+                                </div>
+                                <input type="text" id="employeeId" name="employeeId" class="block w-full pl-10 pr-3 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary transition-custom" placeholder="请输入员工ID" required>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <label for="password" class="block text-sm font-medium text-neutral-700 mb-1">密码</label>
+                            <div class="relative">
+                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                    <i class="fa fa-lock text-neutral-400"></i>
+                                </div>
+                                <input type="password" id="password" name="password" class="block w-full pl-10 pr-10 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary transition-custom" placeholder="请输入密码" required>
+                                <button type="button" id="togglePassword" class="absolute inset-y-0 right-0 pr-3 flex items-center text-neutral-400 hover:text-neutral-600">
+                                    <i class="fa fa-eye-slash"></i>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center">
+                                <input id="rememberMe" name="rememberMe" type="checkbox" class="h-4 w-4 text-primary focus:ring-primary border-neutral-300 rounded">
+                                <label for="rememberMe" class="ml-2 block text-sm text-neutral-600">记住我</label>
+                            </div>
+                            <a href="#" class="text-sm text-primary hover:text-primary/80 transition-custom">忘记密码?</a>
+                        </div>
+                        
+                        <button type="submit" class="w-full flex justify-center py-2 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-primary hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary transition-custom">
+                            登录
+                        </button>
+                    </form>
+                    
+                    <div class="mt-6 text-center">
+                        <p class="text-sm text-neutral-500">
+                            遇到问题? 联系管理员 <a href="mailto:admin@company.com" class="text-primary hover:underline">admin@company.com</a>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- 首页/签到页面 -->
+        <section id="homePage" class="hidden">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                <div class="mb-8">
+                    <h1 class="text-[clamp(1.5rem,3vw,2.5rem)] font-bold text-neutral-800">欢迎回来，<span id="welcomeName">员工</span></h1>
+                    <p class="text-neutral-500 mt-1">今天是 <span id="currentDate"></span></p>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- 签到卡片 -->
+                    <div class="lg:col-span-1">
+                        <div class="bg-white rounded-xl shadow-card p-6 transition-custom hover:shadow-card-hover h-full">
+                            <h2 class="text-lg font-semibold text-neutral-800 mb-4">今日签到</h2>
+                            
+                            <div id="checkinStatus" class="flex flex-col items-center justify-center py-8">
+                                <div class="w-24 h-24 rounded-full bg-neutral-100 flex items-center justify-center mb-4">
+                                    <i id="statusIcon" class="fa fa-clock-o text-3xl text-neutral-400"></i>
+                                </div>
+                                <h3 id="statusText" class="text-xl font-medium text-neutral-700 mb-2">尚未签到</h3>
+                                <p id="statusDescription" class="text-neutral-500 text-center mb-6">请点击下方按钮进行签到</p>
+                                
+                                <div class="flex flex-col sm:flex-row gap-3 w-full">
+                                    <button id="checkinButton" class="flex-1 py-3 px-4 bg-primary text-white rounded-lg font-medium hover:bg-primary/90 transition-custom flex items-center justify-center">
+                                        <i class="fa fa-sign-in mr-2"></i> 签到
+                                    </button>
+                                    <button id="checkoutButton" class="flex-1 py-3 px-4 bg-neutral-200 text-neutral-700 rounded-lg font-medium hover:bg-neutral-300 transition-custom flex items-center justify-center opacity-50 cursor-not-allowed">
+                                        <i class="fa fa-sign-out mr-2"></i> 签退
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="mt-6 pt-6 border-t border-neutral-200">
+                                <h3 class="font-medium text-neutral-700 mb-3">今日工作时间</h3>
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div class="bg-neutral-50 rounded-lg p-3">
+                                        <p class="text-sm text-neutral-500">签到时间</p>
+                                        <p id="checkinTime" class="text-neutral-800 font-medium">-</p>
+                                    </div>
+                                    <div class="bg-neutral-50 rounded-lg p-3">
+                                        <p class="text-sm text-neutral-500">签退时间</p>
+                                        <p id="checkoutTime" class="text-neutral-800 font-medium">-</p>
+                                    </div>
+                                    <div class="bg-neutral-50 rounded-lg p-3">
+                                        <p class="text-sm text-neutral-500">工作时长</p>
+                                        <p id="workDuration" class="text-neutral-800 font-medium">-</p>
+                                    </div>
+                                    <div class="bg-neutral-50 rounded-lg p-3">
+                                        <p class="text-sm text-neutral-500">状态</p>
+                                        <p id="workStatus" class="text-neutral-800 font-medium">-</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 本月统计 -->
+                    <div class="lg:col-span-2">
+                        <div class="bg-white rounded-xl shadow-card p-6 transition-custom hover:shadow-card-hover h-full">
+                            <h2 class="text-lg font-semibold text-neutral-800 mb-6">本月考勤统计</h2>
+                            
+                            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                                <div class="bg-primary/5 rounded-lg p-4 border border-primary/20">
+                                    <p class="text-sm text-primary mb-1">出勤天数</p>
+                                    <p id="attendanceDays" class="text-2xl font-bold text-neutral-800">0</p>
+                                </div>
+                                <div class="bg-success/5 rounded-lg p-4 border border-success/20">
+                                    <p class="text-sm text-success mb-1">正常签到</p>
+                                    <p id="normalCheckins" class="text-2xl font-bold text-neutral-800">0</p>
+                                </div>
+                                <div class="bg-warning/5 rounded-lg p-4 border border-warning/20">
+                                    <p class="text-sm text-warning mb-1">迟到次数</p>
+                                    <p id="lateCount" class="text-2xl font-bold text-neutral-800">0</p>
+                                </div>
+                                <div class="bg-danger/5 rounded-lg p-4 border border-danger/20">
+                                    <p class="text-sm text-danger mb-1">缺勤天数</p>
+                                    <p id="absentDays" class="text-2xl font-bold text-neutral-800">0</p>
+                                </div>
+                            </div>
+                            
+                            <div class="h-64">
+                                <canvas id="attendanceChart"></canvas>
+                            </div>
+                        </div>
+                        
+                        <!-- 近期签到记录 -->
+                        <div class="bg-white rounded-xl shadow-card p-6 mt-6 transition-custom hover:shadow-card-hover">
+                            <div class="flex justify-between items-center mb-4">
+                                <h2 class="text-lg font-semibold text-neutral-800">近期签到记录</h2>
+                                <a href="#" id="viewAllRecords" class="text-primary text-sm hover:underline transition-custom">查看全部</a>
+                            </div>
+                            
+                            <div class="overflow-x-auto">
+                                <table class="min-w-full divide-y divide-neutral-200">
+                                    <thead>
+                                        <tr>
+                                            <th class="px-3 py-3 bg-neutral-50 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider rounded-tl-lg">日期</th>
+                                            <th class="px-3 py-3 bg-neutral-50 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">签到时间</th>
+                                            <th class="px-3 py-3 bg-neutral-50 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">签退时间</th>
+                                            <th class="px-3 py-3 bg-neutral-50 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">工作时长</th>
+                                            <th class="px-3 py-3 bg-neutral-50 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider rounded-tr-lg">状态</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="recentRecords" class="bg-white divide-y divide-neutral-200">
+                                        <!-- 记录将通过JavaScript动态添加 -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- 签到记录页面 -->
+        <section id="recordsPage" class="hidden py-8">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="mb-8">
+                    <h1 class="text-2xl font-bold text-neutral-800">签到记录</h1>
+                    <p class="text-neutral-500 mt-1">查看和管理您的签到历史</p>
+                </div>
+                
+                <div class="bg-white rounded-xl shadow-card p-6 transition-custom hover:shadow-card-hover">
+                    <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-6">
+                        <div class="flex flex-wrap gap-3 mb-4 md:mb-0">
+                            <div class="relative">
+                                <select id="monthFilter" class="pl-3 pr-10 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary appearance-none transition-custom bg-white">
+                                    <!-- 月份选项将通过JavaScript动态添加 -->
+                                </select>
+                                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-neutral-500">
+                                    <i class="fa fa-chevron-down text-xs"></i>
+                                </div>
+                            </div>
+                            
+                            <div class="relative">
+                                <select id="statusFilter" class="pl-3 pr-10 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary appearance-none transition-custom bg-white">
+                                    <option value="all">全部状态</option>
+                                    <option value="normal">正常</option>
+                                    <option value="late">迟到</option>
+                                    <option value="early">早退</option>
+                                    <option value="absent">缺勤</option>
+                                </select>
+                                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-neutral-500">
+                                    <i class="fa fa-chevron-down text-xs"></i>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="flex gap-3">
+                            <div class="relative">
+                                <input type="text" id="searchRecords" placeholder="搜索日期..." class="pl-9 pr-3 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary transition-custom w-full md:w-64">
+                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                    <i class="fa fa-search text-neutral-400"></i>
+                                </div>
+                            </div>
+                            
+                            <button id="exportRecords" class="px-4 py-2 bg-white border border-neutral-300 rounded-lg text-neutral-700 hover:bg-neutral-50 transition-custom flex items-center">
+                                <i class="fa fa-download mr-2"></i> 导出
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-neutral-200">
+                            <thead>
+                                <tr>
+                                    <th class="px-4 py-3 bg-neutral-50 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider rounded-tl-lg">日期</th>
+                                    <th class="px-4 py-3 bg-neutral-50 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">星期</th>
+                                    <th class="px-4 py-3 bg-neutral-50 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">签到时间</th>
+                                    <th class="px-4 py-3 bg-neutral-50 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">签退时间</th>
+                                    <th class="px-4 py-3 bg-neutral-50 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">工作时长</th>
+                                    <th class="px-4 py-3 bg-neutral-50 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">状态</th>
+                                    <th class="px-4 py-3 bg-neutral-50 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider rounded-tr-lg">备注</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recordsTableBody" class="bg-white divide-y divide-neutral-200">
+                                <!-- 记录将通过JavaScript动态添加 -->
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="flex items-center justify-between mt-6">
+                        <p class="text-sm text-neutral-500">显示 <span id="showingRange">0-0</span> 条，共 <span id="totalRecords">0</span> 条记录</p>
+                        
+                        <div class="flex items-center space-x-2">
+                            <button id="prevPage" class="px-3 py-1 border border-neutral-300 rounded-md text-neutral-700 hover:bg-neutral-50 transition-custom disabled:opacity-50 disabled:cursor-not-allowed">
+                                <i class="fa fa-chevron-left"></i>
+                            </button>
+                            <div id="pagination" class="flex items-center">
+                                <!-- 页码将通过JavaScript动态添加 -->
+                            </div>
+                            <button id="nextPage" class="px-3 py-1 border border-neutral-300 rounded-md text-neutral-700 hover:bg-neutral-50 transition-custom disabled:opacity-50 disabled:cursor-not-allowed">
+                                <i class="fa fa-chevron-right"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- 统计分析页面 -->
+        <section id="statisticsPage" class="hidden py-8">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="mb-8">
+                    <h1 class="text-2xl font-bold text-neutral-800">统计分析</h1>
+                    <p class="text-neutral-500 mt-1">查看您的考勤统计数据</p>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+                    <div class="lg:col-span-2">
+                        <div class="bg-white rounded-xl shadow-card p-6 transition-custom hover:shadow-card-hover h-full">
+                            <div class="flex justify-between items-center mb-6">
+                                <h2 class="text-lg font-semibold text-neutral-800">月度出勤趋势</h2>
+                                <div class="relative">
+                                    <select id="chartMonthFilter" class="pl-3 pr-10 py-1.5 text-sm border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary appearance-none transition-custom bg-white">
+                                        <!-- 月份选项将通过JavaScript动态添加 -->
+                                    </select>
+                                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-neutral-500">
+                                        <i class="fa fa-chevron-down text-xs"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="h-80">
+                                <canvas id="monthlyTrendChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="lg:col-span-1">
+                        <div class="bg-white rounded-xl shadow-card p-6 transition-custom hover:shadow-card-hover h-full">
+                            <h2 class="text-lg font-semibold text-neutral-800 mb-6">出勤状态分布</h2>
+                            <div class="h-64 flex items-center justify-center">
+                                <canvas id="statusPieChart"></canvas>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2 mt-4">
+                                <div class="flex items-center">
+                                    <span class="w-3 h-3 rounded-full bg-success mr-2"></span>
+                                    <span class="text-sm text-neutral-600">正常</span>
+                                </div>
+                                <div class="flex items-center">
+                                    <span class="w-3 h-3 rounded-full bg-warning mr-2"></span>
+                                    <span class="text-sm text-neutral-600">迟到</span>
+                                </div>
+                                <div class="flex items-center">
+                                    <span class="w-3 h-3 rounded-full bg-orange-500 mr-2"></span>
+                                    <span class="text-sm text-neutral-600">早退</span>
+                                </div>
+                                <div class="flex items-center">
+                                    <span class="w-3 h-3 rounded-full bg-danger mr-2"></span>
+                                    <span class="text-sm text-neutral-600">缺勤</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white rounded-xl shadow-card p-6 transition-custom hover:shadow-card-hover">
+                        <h2 class="text-lg font-semibold text-neutral-800 mb-6">每周出勤情况</h2>
+                        <div class="h-64">
+                            <canvas id="weeklyChart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-xl shadow-card p-6 transition-custom hover:shadow-card-hover">
+                        <h2 class="text-lg font-semibold text-neutral-800 mb-6">每日签到时间分布</h2>
+                        <div class="h-64">
+                            <canvas id="checkinTimeChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- 管理员页面 -->
+        <section id="adminPage" class="hidden py-8">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="mb-8">
+                    <h1 class="text-2xl font-bold text-neutral-800">管理员中心</h1>
+                    <p class="text-neutral-500 mt-1">管理员工和查看整体考勤情况</p>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+                    <div class="bg-primary/5 rounded-xl p-6 border border-primary/20">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-primary">员工总数</p>
+                                <p id="totalEmployees" class="text-3xl font-bold text-neutral-800 mt-1">0</p>
+                            </div>
+                            <div class="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
+                                <i class="fa fa-users text-xl text-primary"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-success/5 rounded-xl p-6 border border-success/20">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-success">今日出勤</p>
+                                <p id="todayPresent" class="text-3xl font-bold text-neutral-800 mt-1">0</p>
+                            </div>
+                            <div class="w-12 h-12 rounded-full bg-success/10 flex items-center justify-center">
+                                <i class="fa fa-check-circle text-xl text-success"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-warning/5 rounded-xl p-6 border border-warning/20">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-warning">今日迟到</p>
+                                <p id="todayLate" class="text-3xl font-bold text-neutral-800 mt-1">0</p>
+                            </div>
+                            <div class="w-12 h-12 rounded-full bg-warning/10 flex items-center justify-center">
+                                <i class="fa fa-exclamation-triangle text-xl text-warning"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                    <div class="bg-white rounded-xl shadow-card p-6 transition-custom hover:shadow-card-hover">
+                        <h2 class="text-lg font-semibold text-neutral-800 mb-6">部门出勤统计</h2>
+                        <div class="h-64">
+                            <canvas id="departmentChart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-xl shadow-card p-6 transition-custom hover:shadow-card-hover">
+                        <h2 class="text-lg font-semibold text-neutral-800 mb-6">月度整体考勤</h2>
+                        <div class="h-64">
+                            <canvas id="adminMonthlyChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-xl shadow-card p-6 transition-custom hover:shadow-card-hover">
+                    <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-6">
+                        <h2 class="text-lg font-semibold text-neutral-800">员工管理</h2>
+                        
+                        <div class="flex gap-3 mt-4 md:mt-0">
+                            <div class="relative">
+                                <input type="text" id="searchEmployees" placeholder="搜索员工..." class="pl-9 pr-3 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary transition-custom w-full md:w-64">
+                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                    <i class="fa fa-search text-neutral-400"></i>
+                                </div>
+                            </div>
+                            
+                            <button id="addEmployeeBtn" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition-custom flex items-center">
+                                <i class="fa fa-plus mr-2"></i> 添加员工
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-neutral-200">
+                            <thead>
+                                <tr>
+                                    <th class="px-4 py-3 bg-neutral-50 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider rounded-tl-lg">员工ID</th>
+                                    <th class="px-4 py-3 bg-neutral-50 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">姓名</th>
+                                    <th class="px-4 py-3 bg-neutral-50 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">部门</th>
+                                    <th class="px-4 py-3 bg-neutral-50 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">职位</th>
+                                    <th class="px-4 py-3 bg-neutral-50 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">本月出勤</th>
+                                    <th class="px-4 py-3 bg-neutral-50 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">本月迟到</th>
+                                    <th class="px-4 py-3 bg-neutral-50 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider rounded-tr-lg">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="employeesTableBody" class="bg-white divide-y divide-neutral-200">
+                                <!-- 员工数据将通过JavaScript动态添加 -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+    
+    <!-- 添加员工模态框 -->
+    <div id="addEmployeeModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-xl w-full max-w-md mx-auto overflow-hidden transform transition-all">
+            <div class="px-6 py-4 border-b border-neutral-200">
+                <div class="flex justify-between items-center">
+                    <h3 class="text-lg font-medium text-neutral-800">添加新员工</h3>
+                    <button id="closeModalBtn" class="text-neutral-500 hover:text-neutral-700">
+                        <i class="fa fa-times"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="px-6 py-4">
+                <form id="addEmployeeForm" class="space-y-4">
+                    <div>
+                        <label for="newEmployeeId" class="block text-sm font-medium text-neutral-700 mb-1">员工ID</label>
+                        <input type="text" id="newEmployeeId" name="newEmployeeId" class="block w-full px-3 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary transition-custom" placeholder="输入员工ID" required>
+                    </div>
+                    
+                    <div>
+                        <label for="newEmployeeName" class="block text-sm font-medium text-neutral-700 mb-1">姓名</label>
+                        <input type="text" id="newEmployeeName" name="newEmployeeName" class="block w-full px-3 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary transition-custom" placeholder="输入员工姓名" required>
+                    </div>
+                    
+                    <div>
+                        <label for="newEmployeeDept" class="block text-sm font-medium text-neutral-700 mb-1">部门</label>
+                        <select id="newEmployeeDept" name="newEmployeeDept" class="block w-full px-3 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary transition-custom" required>
+                            <option value="">选择部门</option>
+                            <option value="技术部">技术部</option>
+                            <option value="市场部">市场部</option>
+                            <option value="人事部">人事部</option>
+                            <option value="财务部">财务部</option>
+                            <option value="行政部">行政部</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label for="newEmployeeRole" class="block text-sm font-medium text-neutral-700 mb-1">职位</label>
+                        <input type="text" id="newEmployeeRole" name="newEmployeeRole" class="block w-full px-3 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary transition-custom" placeholder="输入职位" required>
+                    </div>
+                    
+                    <div>
+                        <label for="newEmployeePassword" class="block text-sm font-medium text-neutral-700 mb-1">初始密码</label>
+                        <input type="password" id="newEmployeePassword" name="newEmployeePassword" class="block w-full px-3 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary transition-custom" placeholder="设置初始密码" required>
+                    </div>
+                </form>
+            </div>
+            <div class="px-6 py-4 bg-neutral-50 flex justify-end space-x-3">
+                <button id="cancelAddEmployee" class="px-4 py-2 border border-neutral-300 rounded-lg text-neutral-700 hover:bg-neutral-100 transition-custom">取消</button>
+                <button id="confirmAddEmployee" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition-custom">添加</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 通知提示 -->
+    <div id="notification" class="fixed bottom-4 right-4 max-w-sm w-full bg-white rounded-lg shadow-lg p-4 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none z-50">
+        <div class="flex items-start">
+            <div id="notificationIcon" class="flex-shrink-0 mt-0.5">
+                <i class="fa fa-info-circle text-primary text-xl"></i>
+            </div>
+            <div class="ml-3 w-0 flex-1 pt-0.5">
+                <p id="notificationTitle" class="text-sm font-medium text-neutral-800">通知标题</p>
+                <p id="notificationMessage" class="mt-1 text-sm text-neutral-500">通知内容将显示在这里...</p>
+            </div>
+            <button id="closeNotification" class="ml-4 flex-shrink-0 flex items-center justify-center h-5 w-5 rounded-full bg-neutral-100 text-neutral-400 hover:text-neutral-500 focus:outline-none">
+                <i class="fa fa-times text-xs"></i>
+            </button>
+        </div>
+    </div>
+    
+    <!-- 页脚 -->
+    <footer class="bg-white border-t border-neutral-200 py-6">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div class="mb-4 md:mb-0">
+                    <p class="text-neutral-500 text-sm">&copy; 2023 企业员工签到系统. 保留所有权利.</p>
+                </div>
+                <div class="flex space-x-6">
+                    <a href="#" class="text-neutral-500 hover:text-primary transition-custom">
+                        <i class="fa fa-question-circle"></i> 帮助中心
+                    </a>
+                    <a href="#" class="text-neutral-500 hover:text-primary transition-custom">
+                        <i class="fa fa-file-text-o"></i> 使用条款
+                    </a>
+                    <a href="#" class="text-neutral-500 hover:text-primary transition-custom">
+                        <i class="fa fa-shield"></i> 隐私政策
+                    </a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // 全局变量
+        let currentUser = null;
+        let checkinRecords = [];
+        let employees = [];
+        let currentPage = 1;
+        const recordsPerPage = 10;
+        
+        // DOM 元素
+        const loginPage = document.getElementById('loginPage');
+        const homePage = document.getElementById('homePage');
+        const recordsPage = document.getElementById('recordsPage');
+        const statisticsPage = document.getElementById('statisticsPage');
+        const adminPage = document.getElementById('adminPage');
+        
+        // 初始化函数
+        function init() {
+            // 检查本地存储中是否有登录状态
+            const savedUser = localStorage.getItem('currentUser');
+            if (savedUser) {
+                currentUser = JSON.parse(savedUser);
+                loadData();
+                showPage('homePage');
+                updateUIForUser();
+            } else {
+                showPage('loginPage');
+            }
+            
+            // 设置当前日期
+            const now = new Date();
+            const options = { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' };
+            document.getElementById('currentDate').textContent = now.toLocaleDateString('zh-CN', options);
+            
+            // 初始化月份过滤器
+            initMonthFilters();
+            
+            // 添加事件监听器
+            addEventListeners();
+        }
+        
+        // 初始化月份过滤器
+        function initMonthFilters() {
+            const now = new Date();
+            const currentYear = now.getFullYear();
+            const currentMonth = now.getMonth();
+            
+            const monthNames = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
+            
+            // 为所有月份过滤器添加选项
+            const monthFilters = [
+                document.getElementById('monthFilter'),
+                document.getElementById('chartMonthFilter')
+            ];
+            
+            monthFilters.forEach(filter => {
+                if (filter) {
+                    for (let i = 0; i < 12; i++) {
+                        const option = document.createElement('option');
+                        option.value = `${currentYear}-${i + 1}`;
+                        option.textContent = `${currentYear}年${monthNames[i]}`;
+                        if (i === currentMonth) {
+                            option.selected = true;
+                        }
+                        filter.appendChild(option);
+                    }
+                }
+            });
+        }
+        
+        // 添加事件监听器
+        function addEventListeners() {
+            // 登录表单提交
+            document.getElementById('loginForm').addEventListener('submit', handleLogin);
+            
+            // 密码显示切换
+            document.getElementById('togglePassword').addEventListener('click', togglePassword);
+            
+            // 用户菜单切换
+            document.getElementById('userButton').addEventListener('click', toggleUserDropdown);
+            
+            // 退出登录
+            document.getElementById('logoutLink').addEventListener('click', handleLogout);
+            
+            // 移动端菜单切换
+            document.getElementById('mobileMenuButton').addEventListener('click', toggleMobileMenu);
+            
+            // 导航链接
+            document.getElementById('navHome').addEventListener('click', (e) => { e.preventDefault(); showPage('homePage'); });
+            document.getElementById('navRecords').addEventListener('click', (e) => { e.preventDefault(); showPage('recordsPage'); loadRecords(); });
+            document.getElementById('navStatistics').addEventListener('click', (e) => { e.preventDefault(); showPage('statisticsPage'); initStatisticsCharts(); });
+            document.getElementById('navAdmin').addEventListener('click', (e) => { e.preventDefault(); showPage('adminPage'); initAdminCharts(); });
+            
+            // 移动端导航链接
+            document.getElementById('mobileHome').addEventListener('click', (e) => { e.preventDefault(); showPage('homePage'); toggleMobileMenu(); });
+            document.getElementById('mobileRecords').addEventListener('click', (e) => { e.preventDefault(); showPage('recordsPage'); loadRecords(); toggleMobileMenu(); });
+            document.getElementById('mobileStatistics').addEventListener('click', (e) => { e.preventDefault(); showPage('statisticsPage'); initStatisticsCharts(); toggleMobileMenu(); });
+            document.getElementById('mobileAdmin').addEventListener('click', (e) => { e.preventDefault(); showPage('adminPage'); initAdminCharts(); toggleMobileMenu(); });
+            
+            // 查看全部记录链接
+            document.getElementById('viewAllRecords').addEventListener('click', (e) => { e.preventDefault(); showPage('recordsPage'); loadRecords(); });
+            
+            // 签到/签退按钮
+            document.getElementById('checkinButton').addEventListener('click', handleCheckin);
+            document.getElementById('checkoutButton').addEventListener('click', handleCheckout);
+            
+            // 记录筛选和分页
+            document.getElementById('monthFilter').addEventListener('change', loadRecords);
+            document.getElementById('statusFilter').addEventListener('change', loadRecords);
+            document.getElementById('searchRecords').addEventListener('input', loadRecords);
+            document.getElementById('prevPage').addEventListener('click', goToPrevPage);
+            document.getElementById('nextPage').addEventListener('click', goToNextPage);
+            
+            // 导出记录
+            document.getElementById('exportRecords').addEventListener('click', exportRecords);
+            
+            // 图表月份筛选
+            document.getElementById('chartMonthFilter').addEventListener('change', updateStatisticsCharts);
+            
+            // 管理员功能
+            document.getElementById('addEmployeeBtn').addEventListener('click', openAddEmployeeModal);
+            document.getElementById('closeModalBtn').addEventListener('click', closeAddEmployeeModal);
+            document.getElementById('cancelAddEmployee').addEventListener('click', closeAddEmployeeModal);
+            document.getElementById('confirmAddEmployee').addEventListener('click', addEmployee);
+            
+            // 关闭通知
+            document.getElementById('closeNotification').addEventListener('click', hideNotification);
+            
+            // 点击页面其他地方关闭下拉菜单
+            document.addEventListener('click', (e) => {
+                const userButton = document.getElementById('userButton');
+                const userDropdown = document.getElementById('userDropdown');
+                const mobileMenuButton = document.getElementById('mobileMenuButton');
+                const mobileMenu = document.getElementById('mobileMenu');
+                
+                if (!userButton.contains(e.target) && !userDropdown.contains(e.target)) {
+                    userDropdown.classList.add('hidden');
+                }
+                
+                if (!mobileMenuButton.contains(e.target) && !mobileMenu.contains(e.target)) {
+                    mobileMenu.classList.add('hidden');
+                }
+            });
+            
+            // 滚动时改变导航栏样式
+            window.addEventListener('scroll', () => {
+                const nav = document.getElementById('mainNav');
+                if (window.scrollY > 10) {
+                    nav.classList.add('shadow');
+                } else {
+                    nav.classList.remove('shadow');
+                }
+            });
+        }
+        
+        // 处理登录
+        function handleLogin(e) {
+            e.preventDefault();
+            
+            const employeeId = document.getElementById('employeeId').value;
+            const password = document.getElementById('password').value;
+            
+            // 模拟登录验证
+            // 这里使用预设的员工数据进行验证
+            const mockEmployees = [
+                { id: '1001', name: '张三', password: '123456', department: '技术部', position: '前端开发', role: 'employee' },
+                { id: '1002', name: '李四', password: '123456', department: '技术部', position: '后端开发', role: 'employee' },
+                { id: '1003', name: '王五', password: '123456', department: '市场部', position: '市场专员', role: 'employee' },
+                { id: '9999', name: '管理员', password: 'admin123', department: '人事部', position: '人事经理', role: 'admin' }
+            ];
+            
+            const user = mockEmployees.find(emp => emp.id === employeeId && emp.password === password);
+            
+            if (user) {
+                currentUser = user;
+                localStorage.setItem('currentUser', JSON.stringify(user));
+                loadData();
+                showPage('homePage');
+                updateUIForUser();
+                showNotification('登录成功', `欢迎回来，${user.name}`, 'success');
+            } else {
+                showNotification('登录失败', '员工ID或密码不正确', 'error');
+            }
+        }
+        
+        // 切换密码显示
+        function togglePassword() {
+            const passwordInput = document.getElementById('password');
+            const toggleIcon = document.querySelector('#togglePassword i');
+            
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                toggleIcon.classList.remove('fa-eye-slash');
+                toggleIcon.classList.add('fa-eye');
+            } else {
+                passwordInput.type = 'password';
+                toggleIcon.classList.remove('fa-eye');
+                toggleIcon.classList.add('fa-eye-slash');
+            }
+        }
+        
+        // 切换用户下拉菜单
+        function toggleUserDropdown() {
+            const dropdown = document.getElementById('userDropdown');
+            dropdown.classList.toggle('hidden');
+        }
+        
+        // 处理退出登录
+        function handleLogout(e) {
+            e.preventDefault();
+            localStorage.removeItem('currentUser');
+            currentUser = null;
+            checkinRecords = [];
+            employees = [];
+            showPage('loginPage');
+            document.getElementById('loginForm').reset();
+            showNotification('已退出登录', '您已成功退出系统', 'info');
+        }
+        
+        // 切换移动端菜单
+        function toggleMobileMenu() {
+            const mobileMenu = document.getElementById('mobileMenu');
+            mobileMenu.classList.toggle('hidden');
+        }
+        
+        // 显示指定页面
+        function showPage(pageId) {
+            // 隐藏所有页面
+            loginPage.classList.add('hidden');
+            homePage.classList.add('hidden');
+            recordsPage.classList.add('hidden');
+            statisticsPage.classList.add('hidden');
+            adminPage.classList.add('hidden');
+            
+            // 显示指定页面
+            document.getElementById(pageId).classList.remove('hidden');
+            
+            // 更新导航栏高亮
+            updateNavHighlight(pageId);
+        }
+        
+        // 更新导航栏高亮状态
+        function updateNavHighlight(pageId) {
+            // 移除所有导航项的高亮
+            document.querySelectorAll('#navMenu a, #mobileMenu a').forEach(link => {
+                link.classList.remove('text-primary', 'font-medium');
+                link.classList.add('text-neutral-600');
+            });
+            
+            // 根据当前页面添加高亮
+            switch(pageId) {
+                case 'homePage':
+                    document.getElementById('navHome').classList.remove('text-neutral-600');
+                    document.getElementById('navHome').classList.add('text-primary', 'font-medium');
+                    document.getElementById('mobileHome').classList.remove('text-neutral-600');
+                    document.getElementById('mobileHome').classList.add('text-primary', 'font-medium');
+                    break;
+                case 'recordsPage':
+                    document.getElementById('navRecords').classList.remove('text-neutral-600');
+                    document.getElementById('navRecords').classList.add('text-primary', 'font-medium');
+                    document.getElementById('mobileRecords').classList.remove('text-neutral-600');
+                    document.getElementById('mobileRecords').classList.add('text-primary', 'font-medium');
+                    break;
+                case 'statisticsPage':
+                    document.getElementById('navStatistics').classList.remove('text-neutral-600');
+                    document.getElementById('navStatistics').classList.add('text-primary', 'font-medium');
+                    document.getElementById('mobileStatistics').classList.remove('text-neutral-600');
+                    document.getElementById('mobileStatistics').classList.add('text-primary', 'font-medium');
+                    break;
+                case 'adminPage':
+                    document.getElementById('navAdmin').classList.remove('text-neutral-600');
+                    document.getElementById('navAdmin').classList.add('text-primary', 'font-medium');
+                    document.getElementById('mobileAdmin').classList.remove('text-neutral-600');
+                    document.getElementById('mobileAdmin').classList.add('text-primary', 'font-medium');
+                    break;
+            }
+        }
+        
+        // 根据用户角色更新UI
+        function updateUIForUser() {
+            if (!currentUser) return;
+            
+            // 更新用户名显示
+            document.getElementById('userName').textContent = currentUser.name;
+            document.getElementById('welcomeName').textContent = currentUser.name;
+            
+            // 根据角色显示或隐藏管理员菜单
+            if (currentUser.role === 'admin') {
+                document.getElementById('navAdmin').classList.remove('hidden');
+                document.getElementById('mobileAdmin').classList.remove('hidden');
+            } else {
+                document.getElementById('navAdmin').classList.add('hidden');
+                document.getElementById('mobileAdmin').classList.add('hidden');
+            }
+            
+            // 更新今日签到状态
+            updateCheckinStatus();
+            
+            // 加载近期记录
+            loadRecentRecords();
+            
+            // 加载本月统计
+            loadMonthlyStats();
+        }
+        
+        // 加载数据
+        function loadData() {
+            // 从本地存储加载签到记录，如果没有则生成模拟数据
+            const savedRecords = localStorage.getItem(`checkinRecords_${currentUser.id}`);
+            if (savedRecords) {
+                checkinRecords = JSON.parse(savedRecords);
+            } else {
+                checkinRecords = generateMockRecords();
+                saveCheckinRecords();
+            }
+            
+            // 如果是管理员，加载员工数据
+            if (currentUser && currentUser.role === 'admin') {
+                const savedEmployees = localStorage.getItem('employees');
+                if (savedEmployees) {
+                    employees = JSON.parse(savedEmployees);
+                } else {
+                    employees = generateMockEmployees();
+                    saveEmployees();
+                }
+                loadEmployeesTable();
+                updateAdminStats();
+            }
+        }
+        
+        // 生成模拟签到记录
+        function generateMockRecords() {
+            const records = [];
+            const today = new Date();
+            const currentMonth = today.getMonth();
+            const currentYear = today.getFullYear();
+            
+            // 生成当月的记录
+            for (let i = 20; i >= 0; i--) { // 生成21天的记录
+                const date = new Date(currentYear, currentMonth, today.getDate() - i);
+                
+                // 跳过未来的日期
+                if (date > today) continue;
+                
+                // 随机决定是否出勤（周末大概率缺勤）
+                const dayOfWeek = date.getDay();
+                let isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+                let present = isWeekend ? Math.random() > 0.8 : Math.random() > 0.1;
+                
+                if (present) {
+                    // 生成签到时间（8:00-9:30之间）
+                    const checkinHour = 8 + Math.floor(Math.random() * 2);
+                    const checkinMinute = Math.floor(Math.random() * 60);
+                    const checkinTime = `${checkinHour.toString().padStart(2, '0')}:${checkinMinute.toString().padStart(2, '0')}`;
+                    
+                    // 判断是否迟到（假设9:00后算迟到）
+                    const isLate = checkinHour > 9 || (checkinHour === 9 && checkinMinute > 0);
+                    
+                    // 生成签退时间（17:30-19:30之间）
+                    const checkoutHour = 17 + Math.floor(Math.random() * 2);
+                    const checkoutMinute = Math.floor(Math.random() * 60);
+                    const checkoutTime = `${checkoutHour.toString().padStart(2, '0')}:${checkoutMinute.toString().padStart(2, '0')}`;
+                    
+                    // 判断是否早退（假设17:30前算早退）
+                    const isEarly = checkoutHour < 17 || (checkoutHour === 17 && checkoutMinute < 30);
+                    
+                    // 计算工作时长
+                    const checkin = new Date(date);
+                    const [ciHour, ciMin] = checkinTime.split(':').map(Number);
+                    checkin.setHours(ciHour, ciMin, 0);
+                    
+                    const checkout = new Date(date);
+                    const [coHour, coMin] = checkoutTime.split(':').map(Number);
+                    checkout.setHours(coHour, coMin, 0);
+                    
+                    const durationMs = checkout - checkin;
+                    const hours = Math.floor(durationMs / (1000 * 60 * 60));
+                    const minutes = Math.floor((durationMs % (1000 * 60 * 60)) / (1000 * 60));
+                    const duration = `${hours}小时${minutes}分钟`;
+                    
+                    // 确定状态
+                    let status = 'normal';
+                    let statusText = '正常';
+                    
+                    if (isLate && isEarly) {
+                        status = 'late-early';
+                        statusText = '迟到 & 早退';
+                    } else if (isLate) {
+                        status = 'late';
+                        statusText = '迟到';
+                    } else if (isEarly) {
+                        status = 'early';
+                        statusText = '早退';
+                    }
+                    
+                    records.push({
+                        date: date.toISOString().split('T')[0],
+                        checkinTime,
+                        checkoutTime,
+                        duration,
+                        status,
+                        statusText,
+                        notes: ''
+                    });
+                } else {
+                    records.push({
+                        date: date.toISOString().split('T')[0],
+                        checkinTime: '',
+                        checkoutTime: '',
+                        duration: '',
+                        status: 'absent',
+                        statusText: '缺勤',
+                        notes: isWeekend ? '周末' : ''
+                    });
+                }
+            }
+            
+            return records.sort((a, b) => new Date(b.date) - new Date(a.date));
+        }
+        
+        // 生成模拟员工数据
+        function generateMockEmployees() {
+            return [
+                { id: '1001', name: '张三', department: '技术部', position: '前端开发', password: '123456', role: 'employee' },
+                { id: '1002', name: '李四', department: '技术部', position: '后端开发', password: '123456', role: 'employee' },
+                { id: '1003', name: '王五', department: '技术部', position: 'UI设计', password: '123456', role: 'employee' },
+                { id: '1004', name: '赵六', department: '市场部', position: '市场专员', password: '123456', role: 'employee' },
+                { id: '1005', name: '钱七', department: '市场部', position: '销售经理', password: '123456', role: 'employee' },
+                { id: '1006', name: '孙八', department: '人事部', position: '招聘专员', password: '123456', role: 'employee' },
+                { id: '1007', name: '周九', department: '财务部', position: '会计', password: '123456', role: 'employee' },
+                { id: '1008', name: '吴十', department: '行政部', position: '行政助理', password: '123456', role: 'employee' },
+                { id: '9999', name: '管理员', department: '人事部', position: '人事经理', password: 'admin123', role: 'admin' }
+            ];
+        }
+        
+        // 保存签到记录到本地存储
+        function saveCheckinRecords() {
+            if (currentUser) {
+                localStorage.setItem(`checkinRecords_${currentUser.id}`, JSON.stringify(checkinRecords));
+            }
+        }
+        
+        // 保存员工数据到本地存储
+        function saveEmployees() {
+            localStorage.setItem('employees', JSON.stringify(employees));
+        }
+        
+        // 更新今日签到状态
+        function updateCheckinStatus() {
+            const today = new Date().toISOString().split('T')[0];
+            const todayRecord = checkinRecords.find(record => record.date === today);
+            
+            const statusIcon = document.getElementById('statusIcon');
+            const statusText = document.getElementById('statusText');
+            const statusDescription = document.getElementById('statusDescription');
+            const checkinButton = document.getElementById('checkinButton');
+            const checkoutButton = document.getElementById('checkoutButton');
+            
+            const checkinTimeEl = document.getElementById('checkinTime');
+            const checkoutTimeEl = document.getElementById('checkoutTime');
+            const workDurationEl = document.getElementById('workDuration');
+            const workStatusEl = document.getElementById('workStatus');
+            
+            // 重置按钮状态
+            checkinButton.disabled = false;
+            checkoutButton.disabled = true;
+            checkinButton.classList.remove('opacity-50', 'cursor-not-allowed');
+            checkoutButton.classList.add('opacity-50', 'cursor-not-allowed');
+            
+            if (!todayRecord) {
+                // 今日无记录
+                statusIcon.className = 'fa fa-clock-o text-3xl text-neutral-400';
+                statusText.textContent = '尚未签到';
+                statusDescription.textContent = '请点击下方按钮进行签到';
+                
+                checkinTimeEl.textContent = '-';
+                checkoutTimeEl.textContent = '-';
+                workDurationEl.textContent = '-';
+                workStatusEl.textContent = '-';
+            } else if (!todayRecord.checkinTime) {
+                // 今日缺勤
+                statusIcon.className = 'fa fa-times-circle text-3xl text-danger';
+                statusText.textContent = '今日缺勤';
+                statusDescription.textContent = '您今天没有签到记录';
+                
+                checkinButton.disabled = true;
+                checkinButton.classList.add('opacity-50', 'cursor-not-allowed');
+                
+                checkinTimeEl.textContent = '-';
+                checkoutTimeEl.textContent = '-';
+                workDurationEl.textContent = '-';
+                workStatusEl.textContent = '缺勤';
+            } else if (!todayRecord.checkoutTime) {
+                // 已签到，未签退
+                statusIcon.className = 'fa fa-sign-in text-3xl text-primary';
+                statusText.textContent = '已签到';
+                statusDescription.textContent = '请在工作结束后进行签退';
+                
+                checkoutButton.disabled = false;
+                checkoutButton.classList.remove('opacity-50', 'cursor-not-allowed');
+                checkoutButton.classList.add('bg-warning', 'text-white', 'hover:bg-warning/90');
+                
+                checkinButton.disabled = true;
+                checkinButton.classList.add('opacity-50', 'cursor-not-allowed');
+                
+                checkinTimeEl.textContent = todayRecord.checkinTime;
+                checkoutTimeEl.textContent = '-';
+                workDurationEl.textContent = '-';
+                workStatusEl.textContent = todayRecord.statusText || '正常';
+            } else {
+                // 已签到且已签退
+                statusIcon.className = 'fa fa-check-circle text-3xl text-success';
+                statusText.textContent = '已完成今日考勤';
+                statusDescription.textContent = '您已完成今天的签到和签退';
+                
+                checkinButton.disabled = true;
+                checkoutButton.disabled = true;
+                checkinButton.classList.add('opacity-50', 'cursor-not-allowed');
+                checkoutButton.classList.add('opacity-50', 'cursor-not-allowed');
+                
+                checkinTimeEl.textContent = todayRecord.checkinTime;
+                checkoutTimeEl.textContent = todayRecord.checkoutTime;
+                workDurationEl.textContent = todayRecord.duration;
+                workStatusEl.textContent = todayRecord.statusText || '正常';
+            }
+        }
+        
+        // 处理签到
+        function handleCheckin() {
+            const today = new Date().toISOString().split('T')[0];
+            let todayRecord = checkinRecords.find(record => record.date === today);
+            
+            const now = new Date();
+            const hours = now.getHours().toString().padStart(2, '0');
+            const minutes = now.getMinutes().toString().padStart(2, '0');
+            const checkinTime = `${hours}:${minutes}`;
+            
+            // 判断是否迟到（假设9:00后算迟到）
+            const isLate = now.getHours() > 9 || (now.getHours() === 9 && now.getMinutes() > 0);
+            
+            if (!todayRecord) {
+                // 创建新记录
+                todayRecord = {
+                    date: today,
+                    checkinTime,
+                    checkoutTime: '',
+                    duration: '',
+                    status: isLate ? 'late' : 'normal',
+                    statusText: isLate ? '迟到' : '正常',
+                    notes: ''
+                };
+                checkinRecords.unshift(todayRecord);
+            } else {
+                // 更新现有记录
+                todayRecord.checkinTime = checkinTime;
+                todayRecord.status = isLate ? 'late' : 'normal';
+                todayRecord.statusText = isLate ? '迟到' : '正常';
+            }
+            
+            saveCheckinRecords();
+            updateCheckinStatus();
+            loadRecentRecords();
+            loadMonthlyStats();
+            
+            showNotification(
+                '签到成功', 
+                `您已于${checkinTime}完成签到${isLate ? '，请注意：您已迟到' : ''}`, 
+                isLate ? 'warning' : 'success'
+            );
+        }
+        
+        // 处理签退
+        function handleCheckout() {
+            const today = new Date().toISOString().split('T')[0];
+            const todayRecord = checkinRecords.find(record => record.date === today);
+            
+            if (!todayRecord || !todayRecord.checkinTime) {
+                showNotification('签退失败', '请先完成签到', 'error');
+                return;
+            }
+            
+            const now = new Date();
+            const hours = now.getHours().toString().padStart(2, '0');
+            const minutes = now.getMinutes().toString().padStart(2, '0');
+            const checkoutTime = `${hours}:${minutes}`;
+            
+            // 判断是否早退（假设17:30前算早退）
+            const isEarly = now.getHours() < 17 || (now.getHours() === 17 && now.getMinutes() < 30);
+            
+            // 计算工作时长
+            const checkin = new Date(today);
+            const [ciHour, ciMin] = todayRecord.checkinTime.split(':').map(Number);
+            checkin.setHours(ciHour, ciMin, 0);
+            
+            const checkout = new Date(today);
+            const [coHour, coMin] = checkoutTime.split(':').map(Number);
+            checkout.setHours(coHour, coMin, 0);
+            
+            const durationMs = checkout - checkin;
+            const hoursWorked = Math.floor(durationMs / (1000 * 60 * 60));
+            const minutesWorked = Math.floor((durationMs % (1000 * 60 * 60)) / (1000 * 60));
+            const duration = `${hoursWorked}小时${minutesWorked}分钟`;
+            
+            // 更新状态
+            let status = todayRecord.status;
+            let statusText = todayRecord.statusText;
+            
+            if (isEarly) {
+                if (status === 'late') {
+                    status = 'late-early';
+                    statusText = '迟到 & 早退';
+                } else {
+                    status = 'early';
+                    statusText = '早退';
+                }
+            }
+            
+            // 更新记录
+            todayRecord.checkoutTime = checkoutTime;
+            todayRecord.duration = duration;
+            todayRecord.status = status;
+            todayRecord.statusText = statusText;
+            
+            saveCheckinRecords();
+            updateCheckinStatus();
+            loadRecentRecords();
+            loadMonthlyStats();
+            
+            showNotification(
+                '签退成功', 
+                `您已于${checkoutTime}完成签退，今日工作时长：${duration}${isEarly ? '，请注意：您已早退' : ''}`, 
+                isEarly ? 'warning' : 'success'
+            );
+        }
+        
+        // 加载近期签到记录
+        function loadRecentRecords() {
+            const recentRecordsContainer = document.getElementById('recentRecords');
+            recentRecordsContainer.innerHTML = '';
+            
+            // 获取最近5条记录
+            const recentRecords = [...checkinRecords].slice(0, 5);
+            
+            if (recentRecords.length === 0) {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td colspan="5" class="px-3 py-8 text-center text-neutral-500">
+                        暂无签到记录
+                    </td>
+                `;
+                recentRecordsContainer.appendChild(row);
+                return;
+            }
+            
+            recentRecords.forEach(record => {
+                const date = new Date(record.date);
+                const formattedDate = `${date.getMonth() + 1}月${date.getDate()}日`;
+                const dayOfWeek = ['日', '一', '二', '三', '四', '五', '六'][date.getDay()];
+                
+                let statusClass = '';
+                let statusText = record.statusText || '未知';
+                
+                switch(record.status) {
+                    case 'normal':
+                        statusClass = 'bg-success/10 text-success';
+                        break;
+                    case 'late':
+                        statusClass = 'bg-warning/10 text-warning';
+                        break;
+                    case 'early':
+                        statusClass = 'bg-orange-100 text-orange-500';
+                        break;
+                    case 'late-early':
+                        statusClass = 'bg-orange-100 text-orange-500';
+                        break;
+                    case 'absent':
+                        statusClass = 'bg-danger/10 text-danger';
+                        break;
+                    default:
+                        statusClass = 'bg-neutral-100 text-neutral-600';
+                }
+                
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td class="px-3 py-4 whitespace-nowrap">
+                        <div class="text-sm font-medium text-neutral-800">${formattedDate}</div>
+                        <div class="text-xs text-neutral-500">周${dayOfWeek}</div>
+                    </td>
+                    <td class="px-3 py-4 whitespace-nowrap text-sm text-neutral-700">
+                        ${record.checkinTime || '-'}
+                    </td>
+                    <td class="px-3 py-4 whitespace-nowrap text-sm text-neutral-700">
+                        ${record.checkoutTime || '-'}
+                    </td>
+                    <td class="px-3 py-4 whitespace-nowrap text-sm text-neutral-700">
+                        ${record.duration || '-'}
+                    </td>
+                    <td class="px-3 py-4 whitespace-nowrap">
+                        <span class="px-2 py-1 text-xs rounded-full ${statusClass}">
+                            ${statusText}
+                        </span>
+                    </td>
+                `;
+                
+                recentRecordsContainer.appendChild(row);
+            });
+        }
+        
+        // 加载月度统计
+        function loadMonthlyStats() {
+            const now = new Date();
+            const currentMonth = now.getMonth() + 1;
+            const currentYear = now.getFullYear();
+            
+            // 筛选当月记录
+            const monthlyRecords = checkinRecords.filter(record => {
+                const recordDate = new Date(record.date);
+                return recordDate.getMonth() + 1 === currentMonth && recordDate.getFullYear() === currentYear;
+            });
+            
+            // 计算统计数据
+            const attendanceDays = monthlyRecords.filter(r => r.checkinTime).length;
+            const normalCheckins = monthlyRecords.filter(r => r.status === 'normal').length;
+            const lateCount = monthlyRecords.filter(r => r.status === 'late' || r.status === 'late-early').length;
+            const absentDays = monthlyRecords.filter(r => !r.checkinTime).length;
+            
+            // 更新统计数字
+            document.getElementById('attendanceDays').textContent = attendanceDays;
+            document.getElementById('normalCheckins').textContent = normalCheckins;
+            document.getElementById('lateCount').textContent = lateCount;
+            document.getElementById('absentDays').textContent = absentDays;
+            
+            // 初始化考勤图表
+            initAttendanceChart(monthlyRecords);
+        }
+        
+        // 初始化考勤图表
+        function initAttendanceChart(monthlyRecords) {
+            const ctx = document.getElementById('attendanceChart').getContext('2d');
+            
+            // 按日期排序
+            const sortedRecords = [...monthlyRecords].sort((a, b) => new Date(a.date) - new Date(b.date));
+            
+            // 准备图表数据
+            const labels = sortedRecords.map(r => {
+                const date = new Date(r.date);
+                return `${date.getDate()}日`;
+            });
+            
+            const checkinTimes = sortedRecords.map(r => {
+                if (!r.checkinTime) return null;
+                const [hours, minutes] = r.checkinTime.split(':').map(Number);
+                return hours + minutes / 60; // 转换为小时
+            });
+            
+            // 如果已有图表实例，先销毁
+            if (window.attendanceChartInstance) {
+                window.attendanceChartInstance.destroy();
+            }
+            
+            // 创建新图表
+            window.attendanceChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: '签到时间（小时）',
+                        data: checkinTimes,
+                        backgroundColor: checkinTimes.map((time, i) => {
+                            if (time === null) return 'rgba(239, 68, 68, 0.2)'; // 缺勤
+                            return time > 9 ? 'rgba(245, 158, 11, 0.2)' : 'rgba(16, 185, 129, 0.2)'; // 迟到/正常
+                        }),
+                        borderColor: checkinTimes.map((time, i) => {
+                            if (time === null) return 'rgba(239, 68, 68, 1)'; // 缺勤
+                            return time > 9 ? 'rgba(245, 158, 11, 1)' : 'rgba(16, 185, 129, 1)'; // 迟到/正常
+                        }),
+                        borderWidth: 1,
+                        borderRadius: 4,
+                        barPercentage: 0.6,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            min: 7,
+                            max: 10,
+                            ticks: {
+                                callback: function(value) {
+                                    return value + ':00';
+                                }
+                            },
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const index = context.dataIndex;
+                                    const record = sortedRecords[index];
+                                    if (!record.checkinTime) {
+                                        return '状态: 缺勤';
+                                    }
+                                    return `签到: ${record.checkinTime}, 签退: ${record.checkoutTime || '未签退'}, 状态: ${record.statusText}`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // 加载记录表格
+        function loadRecords() {
+            currentPage = 1; // 重置为第一页
+            
+            const monthFilter = document.getElementById('monthFilter').value;
+            const statusFilter = document.getElementById('statusFilter').value;
+            const searchTerm = document.getElementById('searchRecords').value.toLowerCase();
+            
+            // 解析选中的月份
+            const [year, month] = monthFilter.split('-').map(Number);
+            
+            // 筛选记录
+            let filteredRecords = checkinRecords.filter(record => {
+                const recordDate = new Date(record.date);
+                
+                // 月份筛选
+                const monthMatch = recordDate.getFullYear() === year && recordDate.getMonth() + 1 === month;
+                
+                // 状态筛选
+                const statusMatch = statusFilter === 'all' || record.status === statusFilter;
+                
+                // 搜索筛选
+                const dateStr = record.date.toLowerCase();
+                const searchMatch = searchTerm === '' || dateStr.includes(searchTerm);
+                
+                return monthMatch && statusMatch && searchMatch;
+            });
+            
+            // 计算总页数
+            const totalPages = Math.ceil(filteredRecords.length / recordsPerPage);
+            
+            // 更新分页控件
+            updatePagination(totalPages);
+            
+            // 分页处理
+            const startIndex = (currentPage - 1) * recordsPerPage;
+            const paginatedRecords = filteredRecords.slice(startIndex, startIndex + recordsPerPage);
+            
+            // 更新表格
+            const tableBody = document.getElementById('recordsTableBody');
+            tableBody.innerHTML = '';
+            
+            if (paginatedRecords.length === 0) {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td colspan="7" class="px-4 py-8 text-center text-neutral-500">
+                        没有找到符合条件的记录
+                    </td>
+                `;
+                tableBody.appendChild(row);
+            } else {
+                paginatedRecords.forEach(record => {
+                    const date = new Date(record.date);
+                    const formattedDate = date.toLocaleDateString('zh-CN');
+                    const dayOfWeek = ['日', '一', '二', '三', '四', '五', '六'][date.getDay()];
+                    
+                    let statusClass = '';
+                    let statusText = record.statusText || '未知';
+                    
+                    switch(record.status) {
+                        case 'normal':
+                            statusClass = 'bg-success/10 text-success';
+                            break;
+                        case 'late':
+                            statusClass = 'bg-warning/10 text-warning';
+                            break;
+                        case 'early':
+                            statusClass = 'bg-orange-100 text-orange-500';
+                            break;
+                        case 'late-early':
+                            statusClass = 'bg-orange-100 text-orange-500';
+                            break;
+                        case 'absent':
+                            statusClass = 'bg-danger/10 text-danger';
+                            break;
+                        default:
+                            statusClass = 'bg-neutral-100 text-neutral-600';
+                    }
+                    
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td class="px-4 py-4 whitespace-nowrap text-sm text-neutral-800">
+                            ${formattedDate}
+                        </td>
+                        <td class="px-4 py-4 whitespace-nowrap text-sm text-neutral-600">
+                            周${dayOfWeek}
+                        </td>
+                        <td class="px-4 py-4 whitespace-nowrap text-sm text-neutral-700">
+                            ${record.checkinTime || '-'}
+                        </td>
+                        <td class="px-4 py-4 whitespace-nowrap text-sm text-neutral-700">
+                            ${record.checkoutTime || '-'}
+                        </td>
+                        <td class="px-4 py-4 whitespace-nowrap text-sm text-neutral-700">
+                            ${record.duration || '-'}
+                        </td>
+                        <td class="px-4 py-4 whitespace-nowrap">
+                            <span class="px-2 py-1 text-xs rounded-full ${statusClass}">
+                                ${statusText}
+                            </span>
+                        </td>
+                        <td class="px-4 py-4 whitespace-nowrap text-sm text-neutral-600">
+                            ${record.notes || '-'}
+                        </td>
+                    `;
+                    
+                    tableBody.appendChild(row);
+                });
+            }
+            
+            // 更新记录计数
+            document.getElementById('totalRecords').textContent = filteredRecords.length;
+            document.getElementById('showingRange').textContent = 
+                filteredRecords.length > 0 
+                    ? `${startIndex + 1}-${Math.min(startIndex + recordsPerPage, filteredRecords.length)}` 
+                    : '0-0';
+            
+            // 更新分页按钮状态
+            document.getElementById('prevPage').disabled = currentPage === 1;
+            document.getElementById('nextPage').disabled = currentPage === totalPages || totalPages === 0;
+        }
+        
+        // 更新分页控件
+        function updatePagination(totalPages) {
+            const paginationContainer = document.getElementById('pagination');
+            paginationContainer.innerHTML = '';
+            
+            // 最多显示5个页码
+            let startPage = Math.max(1, currentPage - 2);
+            let endPage = Math.min(totalPages, startPage + 4);
+            
+            // 如果后面页数不足，向前调整
+            if (endPage - startPage < 4 && startPage > 1) {
+                startPage = Math.max(1, endPage - 4);
+            }
+            
+            // 添加页码按钮
+            for (let i = startPage; i <= endPage; i++) {
+                const pageButton = document.createElement('button');
+                pageButton.className = `px-3 py-1 mx-0.5 rounded-md text-sm ${i === currentPage ? 'bg-primary text-white' : 'border border-neutral-300 text-neutral-700 hover:bg-neutral-50'}`;
+                pageButton.textContent = i;
+                pageButton.addEventListener('click', () => {
+                    currentPage = i;
+                    loadRecords();
+                });
+                paginationContainer.appendChild(pageButton);
+            }
+        }
+        
+        // 上一页
+        function goToPrevPage() {
+            if (currentPage > 1) {
+                currentPage--;
+                loadRecords();
+            }
+        }
+        
+        // 下一页
+        function goToNextPage() {
+            const monthFilter = document.getElementById('monthFilter').value;
+            const statusFilter = document.getElementById('statusFilter').value;
+            const searchTerm = document.getElementById('searchRecords').value.toLowerCase();
+            
+            const [year, month] = monthFilter.split('-').map(Number);
+            
+            const filteredRecords = checkinRecords.filter(record => {
+                const recordDate = new Date(record.date);
+                const monthMatch = recordDate.getFullYear() === year && recordDate.getMonth() + 1 === month;
+                const statusMatch = statusFilter === 'all' || record.status === statusFilter;
+                const dateStr = record.date.toLowerCase();
+                const searchMatch = searchTerm === '' || dateStr.includes(searchTerm);
+                return monthMatch && statusMatch && searchMatch;
+            });
+            
+            const totalPages = Math.ceil(filteredRecords.length / recordsPerPage);
+            
+            if (currentPage < totalPages) {
+                currentPage++;
+                loadRecords();
+            }
+        }
+        
+        // 导出记录
+        function exportRecords() {
+            const monthFilter = document.getElementById('monthFilter').value;
+            const [year, month] = monthFilter.split('-').map(Number);
+            
+            // 筛选当月记录
+            const filteredRecords = checkinRecords.filter(record => {
+                const recordDate = new Date(record.date);
+                return recordDate.getFullYear() === year && recordDate.getMonth() + 1 === month;
+            });
+            
+            if (filteredRecords.length === 0) {
+                showNotification('导出失败', '没有可导出的记录', 'error');
+                return;
+            }
+            
+            // 准备CSV内容
+            let csvContent = "日期,星期,签到时间,签退时间,工作时长,状态,备注\n";
+            
+            filteredRecords.forEach(record => {
+                const date = new Date(record.date);
+                const formattedDate = date.toLocaleDateString('zh-CN');
+                const dayOfWeek = `周${['日', '一', '二', '三', '四', '五', '六'][date.getDay()]}`;
+                
+                // 处理CSV中的逗号
+                const fields = [
+                    formattedDate,
+                    dayOfWeek,
+                    record.checkinTime || '',
+                    record.checkoutTime || '',
+                    record.duration || '',
+                    record.statusText || '',
+                    record.notes || ''
+                ].map(field => field.includes(',') ? `"${field}"` : field);
+                
+                csvContent += fields.join(',') + "\n";
+            });
+            
+            // 创建并下载CSV文件
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.setAttribute('href', url);
+            link.setAttribute('download', `${year}年${month}月考勤记录.csv`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            showNotification('导出成功', `已导出${filteredRecords.length}条记录`, 'success');
+        }
+        
+        // 初始化统计图表
+        function initStatisticsCharts() {
+            updateStatisticsCharts();
+        }
+        
+        // 更新统计图表
+        function updateStatisticsCharts() {
+            const chartMonthFilter = document.getElementById('chartMonthFilter').value;
+            const [year, month] = chartMonthFilter.split('-').map(Number);
+            
+            // 筛选当月记录
+            const monthlyRecords = checkinRecords.filter(record => {
+                const recordDate = new Date(record.date);
+                return recordDate.getFullYear() === year && recordDate.getMonth() + 1 === month;
+            });
+            
+            // 更新趋势图
+            updateMonthlyTrendChart(monthlyRecords, year, month);
+            
+            // 更新状态分布图
+            updateStatusPieChart(monthlyRecords);
+            
+            // 更新周出勤图
+            updateWeeklyChart(monthlyRecords);
+            
+            // 更新签到时间分布图
+            updateCheckinTimeChart(monthlyRecords);
+        }
+        
+        // 更新月度趋势图
+        function updateMonthlyTrendChart(monthlyRecords, year, month) {
+            const ctx = document.getElementById('monthlyTrendChart').getContext('2d');
+            
+            // 获取当月的天数
+            const daysInMonth = new Date(year, month, 0).getDate();
+            
+            // 按日期排序
+            const sortedRecords = [...monthlyRecords].sort((a, b) => new Date(a.date) - new Date(b.date));
+            
+            // 准备图表数据
+            const labels = [];
+            const checkinData = [];
+            const checkoutData = [];
+            const durationData = [];
+            
+            for (let i = 1; i <= daysInMonth; i++) {
+                const dateStr = `${year}-${month.toString().padStart(2, '0')}-${i.toString().padStart(2, '0')}`;
+                const record = sortedRecords.find(r => r.date === dateStr);
+                
+                labels.push(`${i}日`);
+                
+                if (record && record.checkinTime) {
+                    const [ciHour, ciMin] = record.checkinTime.split(':').map(Number);
+                    checkinData.push(ciHour + ciMin / 60);
+                    
+                    if (record.checkoutTime) {
+                        const [coHour, coMin] = record.checkoutTime.split(':').map(Number);
+                        checkoutData.push(coHour + coMin / 60);
+                        
+                        // 计算工作时长（小时）
+                        const durationMs = (coHour * 60 + coMin) - (ciHour * 60 + ciMin);
+                        durationData.push(durationMs / 60);
+                    } else {
+                        checkoutData.push(null);
+                        durationData.push(null);
+                    }
+                } else {
+                    checkinData.push(null);
+                    checkoutData.push(null);
+                    durationData.push(null);
+                }
+            }
+            
+            // 如果已有图表实例，先销毁
+            if (window.monthlyTrendChartInstance) {
+                window.monthlyTrendChartInstance.destroy();
+            }
+            
+            // 创建新图表
+            window.monthlyTrendChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: '签到时间（小时）',
+                            data: checkinData,
+                            borderColor: 'rgba(22, 93, 255, 1)',
+                            backgroundColor: 'rgba(22, 93, 255, 0.1)',
+                            borderWidth: 2,
+                            fill: false,
+                            tension: 0.2,
+                            pointRadius: 3,
+                            pointBackgroundColor: 'rgba(22, 93, 255, 1)',
+                            pointHoverRadius: 5
+                        },
+                        {
+                            label: '签退时间（小时）',
+                            data: checkoutData,
+                            borderColor: 'rgba(54, 207, 201, 1)',
+                            backgroundColor: 'rgba(54, 207, 201, 0.1)',
+                            borderWidth: 2,
+                            fill: false,
+                            tension: 0.2,
+                            pointRadius: 3,
+                            pointBackgroundColor: 'rgba(54, 207, 201, 1)',
+                            pointHoverRadius: 5
+                        },
+                        {
+                            label: '工作时长（小时）',
+                            data: durationData,
+                            borderColor: 'rgba(82, 196, 26, 1)',
+                            backgroundColor: 'rgba(82, 196, 26, 0.1)',
+                            borderWidth: 2,
+                            fill: false,
+                            tension: 0.2,
+                            pointRadius: 3,
+                            pointBackgroundColor: 'rgba(82, 196, 26, 1)',
+                            pointHoverRadius: 5
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    scales: {
+                        y: {
+                            min: 0,
+                            max: 22,
+                            ticks: {
+                                callback: function(value) {
+                                    if (this.chart.data.datasets[this.datasetIndex].label.includes('工作时长')) {
+                                        return value + 'h';
+                                    }
+                                    return value + ':00';
+                                }
+                            },
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        }
+                    },
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.dataset.label || '';
+                                    const value = context.raw;
+                                    if (value === null) return `${label}: -`;
+                                    
+                                    if (label.includes('工作时长')) {
+                                        return `${label}: ${value.toFixed(1)}小时`;
+                                    }
+                                    
+                                    const hours = Math.floor(value);
+                                    const minutes = Math.round((value - hours) * 60);
+                                    return `${label}: ${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // 更新状态分布图
+        function updateStatusPieChart(monthlyRecords) {
+            const ctx = document.getElementById('statusPieChart').getContext('2d');
+            
+            // 计算各状态数量
+            const normal = monthlyRecords.filter(r => r.status === 'normal').length;
+            const late = monthlyRecords.filter(r => r.status === 'late').length;
+            const early = monthlyRecords.filter(r => r.status === 'early').length;
+            const lateEarly = monthlyRecords.filter(r => r.status === 'late-early').length;
+            const absent = monthlyRecords.filter(r => r.status === 'absent').length;
+            
+            // 合并迟到和迟到+早退
+            const totalLate = late + lateEarly;
+            
+            // 如果已有图表实例，先销毁
+            if (window.statusPieChartInstance) {
+                window.statusPieChartInstance.destroy();
+            }
+            
+            // 创建新图表
+            window.statusPieChartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['正常', '迟到', '早退', '缺勤'],
+                    datasets: [{
+                        data: [normal, totalLate, early, absent],
+                        backgroundColor: [
+                            'rgba(82, 196, 26, 0.8)',  // 正常 - 绿色
+                            'rgba(250, 173, 20, 0.8)', // 迟到 - 黄色
+                            'rgba(249, 115, 22, 0.8)', // 早退 - 橙色
+                            'rgba(255, 77, 79, 0.8)'   // 缺勤 - 红色
+                        ],
+                        borderColor: [
+                            'rgba(82, 196, 26, 1)',
+                            'rgba(250, 173, 20, 1)',
+                            'rgba(249, 115, 22, 1)',
+                            'rgba(255, 77, 79, 1)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '70%',
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.raw || 0;
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = total > 0 ? Math.round((value / total) * 100) : 0;
+                                    return `${label}: ${value} 次 (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // 更新周出勤图
+        function updateWeeklyChart(monthlyRecords) {
+            const ctx = document.getElementById('weeklyChart').getContext('2d');
+            
+            // 按星期几统计
+            const weekdayData = [
+                { name: '周一', present: 0, total: 0 },
+                { name: '周二', present: 0, total: 0 },
+                { name: '周三', present: 0, total: 0 },
+                { name: '周四', present: 0, total: 0 },
+                { name: '周五', present: 0, total: 0 },
+                { name: '周六', present: 0, total: 0 },
+                { name: '周日', present: 0, total: 0 }
+            ];
+            
+            monthlyRecords.forEach(record => {
+                const date = new Date(record.date);
+                const dayOfWeek = date.getDay(); // 0是周日，1是周一，...，6是周六
+                const index = dayOfWeek === 0 ? 6 : dayOfWeek - 1; // 调整为周一到周日的顺序
+                
+                weekdayData[index].total++;
+                if (record.checkinTime) {
+                    weekdayData[index].present++;
+                }
+            });
+            
+            // 计算出勤率
+            const attendanceRates = weekdayData.map(day => {
+                return day.total > 0 ? (day.present / day.total) * 100 : 0;
+            });
+            
+            // 如果已有图表实例，先销毁
+            if (window.weeklyChartInstance) {
+                window.weeklyChartInstance.destroy();
+            }
+            
+            // 创建新图表
+            window.weeklyChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: weekdayData.map(day => day.name),
+                    datasets: [{
+                        label: '出勤率 (%)',
+                        data: attendanceRates,
+                        backgroundColor: 'rgba(22, 93, 255, 0.7)',
+                        borderColor: 'rgba(22, 93, 255, 1)',
+                        borderWidth: 1,
+                        borderRadius: 4,
+                        barPercentage: 0.6,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: {
+                                callback: function(value) {
+                                    return value + '%';
+                                }
+                            },
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        }
+                    },
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const index = context.dataIndex;
+                                    const day = weekdayData[index];
+                                    return `出勤: ${day.present}/${day.total} (${context.raw.toFixed(1)}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // 更新签到时间分布图
+        function updateCheckinTimeChart(monthlyRecords) {
+            const ctx = document.getElementById('checkinTimeChart').getContext('2d');
+            
+            // 按时间段统计签到时间
+            const timeRanges = [
+                { name: '7:00前', count: 0 },
+                { name: '7:00-8:00', count: 0 },
+                { name: '8:00-8:30', count: 0 },
+                { name: '8:30-9:00', count: 0 },
+                { name: '9:00-9:30', count: 0 },
+                { name: '9:30-10:00', count: 0 },
+                { name: '10:00后', count: 0 }
+            ];
+            
+            monthlyRecords.forEach(record => {
+                if (!record.checkinTime) return;
+                
+                const [hours, minutes] = record.checkinTime.split(':').map(Number);
+                const totalMinutes = hours * 60 + minutes;
+                
+                if (totalMinutes < 7 * 60) {
+                    timeRanges[0].count++;
+                } else if (totalMinutes < 8 * 60) {
+                    timeRanges[1].count++;
+                } else if (totalMinutes < 8 * 60 + 30) {
+                    timeRanges[2].count++;
+                } else if (totalMinutes < 9 * 60) {
+                    timeRanges[3].count++;
+                } else if (totalMinutes < 9 * 60 + 30) {
+                    timeRanges[4].count++;
+                } else if (totalMinutes < 10 * 60) {
+                    timeRanges[5].count++;
+                } else {
+                    timeRanges[6].count++;
+                }
+            });
+            
+            // 如果已有图表实例，先销毁
+            if (window.checkinTimeChartInstance) {
+                window.checkinTimeChartInstance.destroy();
+            }
+            
+            // 创建新图表
+            window.checkinTimeChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: timeRanges.map(range => range.name),
+                    datasets: [{
+                        label: '签到次数',
+                        data: timeRanges.map(range => range.count),
+                        backgroundColor: timeRanges.map((range, index) => {
+                            // 9:00前为正常，之后为迟到
+                            return index < 4 ? 'rgba(82, 196, 26, 0.7)' : 'rgba(250, 173, 20, 0.7)';
+                        }),
+                        borderColor: timeRanges.map((range, index) => {
+                            return index < 4 ? 'rgba(82, 196, 26, 1)' : 'rgba(250, 173, 20, 1)';
+                        }),
+                        borderWidth: 1,
+                        borderRadius: 4,
+                        barPercentage: 0.6,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                precision: 0
+                            },
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // 打开添加员工模态框
+        function openAddEmployeeModal() {
+            document.getElementById('addEmployeeForm').reset();
+            document.getElementById('addEmployeeModal').classList.remove('hidden');
+            document.getElementById('addEmployeeModal').classList.add('flex');
+        }
+        
+        // 关闭添加员工模态框
+        function closeAddEmployeeModal() {
+            document.getElementById('addEmployeeModal').classList.add('hidden');
+            document.getElementById('addEmployeeModal').classList.remove('flex');
+        }
+        
+        // 添加员工
+        function addEmployee() {
+            const employeeId = document.getElementById('newEmployeeId').value;
+            const name = document.getElementById('newEmployeeName').value;
+            const department = document.getElementById('newEmployeeDept').value;
+            const position = document.getElementById('newEmployeeRole').value;
+            const password = document.getElementById('newEmployeePassword').value;
+            
+            // 验证输入
+            if (!employeeId || !name || !department || !position || !password) {
+                showNotification('添加失败', '请填写所有必填字段', 'error');
+                return;
+            }
+            
+            // 检查员工ID是否已存在
+            if (employees.some(emp => emp.id === employeeId)) {
+                showNotification('添加失败', '该员工ID已存在', 'error');
+                return;
+            }
+            
+            // 创建新员工
+            const newEmployee = {
+                id: employeeId,
+                name,
+                department,
+                position,
+                password,
+                role: 'employee'
+            };
+            
+            // 添加到员工列表
+            employees.push(newEmployee);
+            saveEmployees();
+            
+            // 更新表格
+            loadEmployeesTable();
+            updateAdminStats();
+            
+            // 关闭模态框
+            closeAddEmployeeModal();
+            
+            showNotification('添加成功', `已成功添加员工：${name}`, 'success');
+        }
+        
+        // 加载员工表格
+        function loadEmployeesTable() {
+            const tableBody = document.getElementById('employeesTableBody');
+            tableBody.innerHTML = '';
+            
+            if (employees.length === 0) {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td colspan="7" class="px-4 py-8 text-center text-neutral-500">
+                        暂无员工数据
+                    </td>
+                `;
+                tableBody.appendChild(row);
+                return;
+            }
+            
+            // 按部门和姓名排序
+            const sortedEmployees = [...employees].sort((a, b) => {
+                if (a.department !== b.department) {
+                    return a.department.localeCompare(b.department);
+                }
+                return a.name.localeCompare(b.name);
+            });
+            
+            sortedEmployees.forEach(employee => {
+                // 模拟计算本月出勤和迟到次数
